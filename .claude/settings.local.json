@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(tree -L 2 -d /Users/qihe/apps/codes/sql_view)",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install --upgrade pip)",
+      "Bash(.venv/bin/pip install -r backend/requirements.txt)",
+      "Bash(.venv/bin/pip install -r backend/requirements.txt -i https://pypi.org/simple)",
+      "Bash(chmod +x scripts/start_backend.sh scripts/stop_backend.sh)",
+      "Bash(npx create-next-app@latest frontend --typescript --tailwind --app --no-src-dir --import-alias \"@/*\" --turbopack --use-npm --no-git)",
+      "Bash(npx create-next-app@15 frontend --ts --tailwind --app --no-src-dir --import-alias \"@/*\" --turbopack --use-npm --eslint)",
+      "Bash(npm install axios zustand)",
+      "Bash(chmod +x scripts/start_frontend.sh)",
+      "Bash(chmod +x /Users/qihe/apps/codes/sql_view/scripts/start_frontend.sh)",
+      "Bash(mysql -u root -e \"SHOW DATABASES LIKE ''sql_view'';\")",
+      "Bash(.venv/bin/python scripts/test_db.py)",
+      "Bash(.venv/bin/python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload)",
+      "Bash(npm run dev)",
+      "Bash(.venv/bin/pip uninstall bcrypt passlib -y)",
+      "Bash(.venv/bin/pip install \"passlib[bcrypt]\" \"bcrypt==4.1.3\")",
+      "Bash(.venv/bin/pip install \"passlib[bcrypt]\" -i https://pypi.org/simple)",
+      "Bash(.venv/bin/pip uninstall bcrypt -y)",
+      "Bash(.venv/bin/pip install \"bcrypt<5.0.0\" -i https://pypi.org/simple)",
+      "Bash(lsof -ti:8000)",
+      "Bash(xargs kill -9)",
+      "Bash(mysql -h 8.138.227.16 -P 3306 -u root -pjqh777 sql_view -e \"DELETE FROM analyses WHERE id IN (3, 4);\")",
+      "Bash(.venv/bin/python scripts/cleanup_analyses.py)",
+      "Bash(.venv/bin/python test_parser.py)",
+      "Bash(.venv/bin/python test_parser_debug.py)",
+      "Bash(.venv/bin/python test_field_extract.py)",
+      "Bash(.venv/bin/python test_comment.py)",
+      "Bash(.venv/bin/python test_parser_comment.py)",
+      "Bash(.venv/bin/python test_comment_parser.py)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

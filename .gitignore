@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+
+# 数据库
+*.db
+*.sqlite3
+
+# 日志文件
+logs/*.log
+
+# 环境变量
+.env
+
+# 存储文件
+storage/sql/*
+storage/json/*
+storage/html/*
+!storage/**/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Next.js
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/node_modules/
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/

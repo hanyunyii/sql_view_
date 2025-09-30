@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ database_name }} - 数据库结构分析报告</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'Segoe UI', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            display: block;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Tab 切换样式 */
+        .tabs {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem 1.5rem 0;
+            margin-bottom: 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 1rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-button {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            margin-bottom: -2px;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 2rem;
+            padding: 1rem;
+        }
+
+        .pagination-button {
+            padding: 0.5rem 1rem;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+
+        .pagination-button:hover:not(:disabled) {
+            background: #f0f0f0;
+            border-color: #667eea;
+        }
+
+        .pagination-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .pagination-info {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .relationships-section {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .relationships-section h2 {
+            font-size: 1.5rem;
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .relationship-item {
+            padding: 0.8rem;
+            border-left: 3px solid #764ba2;
+            margin-bottom: 0.8rem;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .relationship-from {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .relationship-to {
+            font-weight: bold;
+            color: #764ba2;
+        }
+
+        .relationship-comment {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+        }
+
+        .tables-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .table-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+
+        .table-card.highlight {
+            border: 2px solid #ffd700;
+            background: #fffef0;
+        }
+
+        .table-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .table-name.highlight {
+            background: #ffd700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .table-comment {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+            font-style: italic;
+        }
+
+        .table-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .fields-list {
+            margin-top: 1rem;
+        }
+
+        .field-item {
+            padding: 0.5rem;
+            border-left: 3px solid #e0e0e0;
+            margin-bottom: 0.5rem;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .field-item.highlight {
+            background: #fff8e1;
+            border-left-color: #ffd700;
+        }
+
+        .field-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .field-name.highlight {
+            background: #ffd700;
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+        }
+
+        .field-type {
+            color: #764ba2;
+            font-size: 0.85rem;
+        }
+
+        .field-comment {
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+
+        .field-comment.highlight {
+            background: #fff8e1;
+            padding: 0.2rem 0.3rem;
+            border-radius: 3px;
+        }
+
+        .field-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            margin-left: 0.3rem;
+        }
+
+        .badge-pk {
+            background: #ffd700;
+            color: #333;
+        }
+
+        .badge-fk {
+            background: #87ceeb;
+            color: #333;
+        }
+
+        .badge-nn {
+            background: #ffb6c1;
+            color: #333;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #888;
+            margin-top: 3rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>{{ database_name }}</h1>
+        <p>数据库结构分析报告 | 生成时间: {{ generate_time }}</p>
+    </div>
+
+    <div class="container">
+        <!-- 统计卡片 -->
+        <div class="stats">
+            <div class="stat-card">
+                <span class="stat-number">{{ table_count }}</span>
+                <span class="stat-label">数据表</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">{{ field_count }}</span>
+                <span class="stat-label">字段总数</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">{{ relationship_count }}</span>
+                <span class="stat-label">表关系</span>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box">
+            <input
+                type="text"
+                class="search-input"
+                id="searchInput"
+                placeholder="搜索表名、字段名或注释..."
+                oninput="handleSearch()"
+            >
+        </div>
+
+        <!-- Tab 切换 -->
+        <div class="tabs">
+            <div class="tab-buttons">
+                <button class="tab-button active" onclick="switchTab('tables')">
+                    数据表 ({{ table_count }})
+                </button>
+                <button class="tab-button" onclick="switchTab('relationships')">
+                    表关系 ({{ relationship_count }})
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据表内容 -->
+        <div class="tab-content active" id="tablesContent">
+            <div class="tables-grid" id="tablesGrid">
+            {% for table in tables %}
+            <div class="table-card" data-table-name="{{ table.name }}" data-table-comment="{{ table.comment or '' }}">
+                <div class="table-name">{{ table.name }}</div>
+                {% if table.comment %}
+                <div class="table-comment">{{ table.comment }}</div>
+                {% endif %}
+                <div class="table-meta">
+                    <span>字段: {{ table.fields|length }}</span>
+                    {% if table.engine %}<span>引擎: {{ table.engine }}</span>{% endif %}
+                    {% if table.charset %}<span>字符集: {{ table.charset }}</span>{% endif %}
+                </div>
+                <div class="fields-list">
+                    {% for field in table.fields %}
+                    <div class="field-item" data-field-name="{{ field.name }}" data-field-comment="{{ field.comment or '' }}">
+                        <div>
+                            <span class="field-name">{{ field.name }}</span>
+                            <span class="field-type">
+                                {{ field.type }}{% if field.length %}({{ field.length }}){% endif %}
+                            </span>
+                            {% if field.is_primary_key %}
+                            <span class="field-badge badge-pk">PK</span>
+                            {% endif %}
+                            {% if field.is_foreign_key %}
+                            <span class="field-badge badge-fk">FK</span>
+                            {% endif %}
+                            {% if not field.nullable %}
+                            <span class="field-badge badge-nn">NOT NULL</span>
+                            {% endif %}
+                        </div>
+                        {% if field.comment %}
+                        <div class="field-comment">{{ field.comment }}</div>
+                        {% endif %}
+                        {% if field.default %}
+                        <div class="field-comment">默认值: {{ field.default }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            </div>
+        </div>
+
+        <!-- 表关系内容 -->
+        <div class="tab-content" id="relationshipsContent">
+            {% if relationships and relationships|length > 0 %}
+            <div class="relationships-section" style="margin-top: 0; border-radius: 0 0 10px 10px;">
+                <div id="relationshipsList">
+                    {% for rel in relationships %}
+                    <div class="relationship-item"
+                         data-from-table="{{ rel.from_table }}"
+                         data-to-table="{{ rel.to_table }}"
+                         data-from-field="{{ rel.from_field }}"
+                         data-to-field="{{ rel.to_field }}"
+                         data-from-comment="{{ rel.from_field_comment or '' }}"
+                         data-to-comment="{{ rel.to_field_comment or '' }}">
+                        <div>
+                            <span class="relationship-from">{{ rel.from_table }}.{{ rel.from_field }}</span>
+                            <span> ↔ </span>
+                            <span class="relationship-to">{{ rel.to_table }}.{{ rel.to_field }}</span>
+                        </div>
+                        <div class="relationship-comment">
+                            强度: {{ rel.strength }} | 置信度: {{ rel.confidence }}%
+                            {% if rel.from_field_comment or rel.to_field_comment %}
+                            <br>
+                            {% if rel.from_field_comment %}{{ rel.from_table }}: {{ rel.from_field_comment }}{% endif %}
+                            {% if rel.from_field_comment and rel.to_field_comment %} | {% endif %}
+                            {% if rel.to_field_comment %}{{ rel.to_table }}: {{ rel.to_field_comment }}{% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- 分页控件 -->
+                <div class="pagination" id="pagination" style="display: none;">
+                    <button class="pagination-button" onclick="goToPage(1)" id="firstPageBtn">首页</button>
+                    <button class="pagination-button" onclick="prevPage()" id="prevBtn">上一页</button>
+                    <span class="pagination-info" id="pageInfo"></span>
+                    <button class="pagination-button" onclick="nextPage()" id="nextBtn">下一页</button>
+                    <button class="pagination-button" onclick="goToLastPage()" id="lastPageBtn">末页</button>
+                </div>
+            </div>
+            {% else %}
+            <div class="relationships-section" style="margin-top: 0; border-radius: 0 0 10px 10px;">
+                <p style="text-align: center; padding: 2rem; color: #999;">未发现表关系</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>由 SQL View 自动生成 | © 2025</p>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentTab = 'tables';
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        let allRelationships = [];
+        let filteredRelationships = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 收集所有关系数据
+            const relationshipItems = document.querySelectorAll('#relationshipsList .relationship-item');
+            allRelationships = Array.from(relationshipItems);
+            filteredRelationships = [...allRelationships];
+
+            // 初始化分页
+            updatePagination();
+        });
+
+        // Tab 切换
+        function switchTab(tab) {
+            currentTab = tab;
+
+            // 更新按钮状态
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 更新内容显示
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+
+            if (tab === 'tables') {
+                document.getElementById('tablesContent').classList.add('active');
+            } else {
+                document.getElementById('relationshipsContent').classList.add('active');
+                updatePagination();
+            }
+
+            // 应用搜索
+            handleSearch();
+        }
+
+        // 统一的搜索处理
+        function handleSearch() {
+            if (currentTab === 'tables') {
+                filterTables();
+            } else {
+                filterRelationships();
+            }
+        }
+
+        // 表格筛选
+        function filterTables() {
+            const searchValue = document.getElementById('searchInput').value.toLowerCase().trim();
+            const tableCards = document.querySelectorAll('.table-card');
+
+            if (!searchValue) {
+                tableCards.forEach(card => {
+                    card.classList.remove('hidden', 'highlight');
+                    card.querySelectorAll('.highlight').forEach(el => el.classList.remove('highlight'));
+                });
+                return;
+            }
+
+            const matchedCards = [];
+            const unmatchedCards = [];
+
+            tableCards.forEach(card => {
+                const tableName = card.dataset.tableName.toLowerCase();
+                const tableComment = card.dataset.tableComment.toLowerCase();
+                const tableNameEl = card.querySelector('.table-name');
+                const tableCommentEl = card.querySelector('.table-comment');
+
+                let tableMatched = false;
+                let fieldMatched = false;
+
+                card.classList.remove('highlight');
+                tableNameEl.classList.remove('highlight');
+                if (tableCommentEl) tableCommentEl.classList.remove('highlight');
+
+                if (tableName.includes(searchValue)) {
+                    tableMatched = true;
+                    tableNameEl.classList.add('highlight');
+                    card.classList.add('highlight');
+                }
+
+                if (tableComment.includes(searchValue)) {
+                    tableMatched = true;
+                    if (tableCommentEl) tableCommentEl.classList.add('highlight');
+                    card.classList.add('highlight');
+                }
+
+                const fieldItems = card.querySelectorAll('.field-item');
+                const matchedFields = [];
+                const unmatchedFields = [];
+
+                fieldItems.forEach(item => {
+                    const fieldName = item.dataset.fieldName.toLowerCase();
+                    const fieldComment = item.dataset.fieldComment.toLowerCase();
+                    const fieldNameEl = item.querySelector('.field-name');
+                    const fieldCommentEl = item.querySelector('.field-comment');
+
+                    item.classList.remove('highlight');
+                    fieldNameEl.classList.remove('highlight');
+                    if (fieldCommentEl) fieldCommentEl.classList.remove('highlight');
+
+                    let isFieldMatched = false;
+
+                    if (fieldName.includes(searchValue)) {
+                        fieldMatched = true;
+                        isFieldMatched = true;
+                        fieldNameEl.classList.add('highlight');
+                        item.classList.add('highlight');
+                    }
+
+                    if (fieldComment.includes(searchValue)) {
+                        fieldMatched = true;
+                        isFieldMatched = true;
+                        if (fieldCommentEl) fieldCommentEl.classList.add('highlight');
+                        item.classList.add('highlight');
+                    }
+
+                    if (isFieldMatched) {
+                        matchedFields.push(item);
+                    } else {
+                        unmatchedFields.push(item);
+                    }
+                });
+
+                // 字段置顶: 将匹配的字段移到前面
+                if (matchedFields.length > 0) {
+                    const fieldsList = card.querySelector('.fields-list');
+                    matchedFields.forEach(item => {
+                        fieldsList.prepend(item);
+                    });
+                }
+
+                if (tableMatched || fieldMatched) {
+                    matchedCards.push(card);
+                } else {
+                    unmatchedCards.push(card);
+                }
+            });
+
+            unmatchedCards.forEach(card => card.classList.add('hidden'));
+
+            const grid = document.getElementById('tablesGrid');
+            matchedCards.forEach(card => {
+                card.classList.remove('hidden');
+                grid.prepend(card);
+            });
+        }
+
+        // 关系筛选
+        function filterRelationships() {
+            const searchValue = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            if (!searchValue) {
+                filteredRelationships = [...allRelationships];
+            } else {
+                filteredRelationships = allRelationships.filter(item => {
+                    const fromTable = item.dataset.fromTable.toLowerCase();
+                    const toTable = item.dataset.toTable.toLowerCase();
+                    const fromField = item.dataset.fromField.toLowerCase();
+                    const toField = item.dataset.toField.toLowerCase();
+                    const fromComment = item.dataset.fromComment.toLowerCase();
+                    const toComment = item.dataset.toComment.toLowerCase();
+
+                    return fromTable.includes(searchValue) ||
+                           toTable.includes(searchValue) ||
+                           fromField.includes(searchValue) ||
+                           toField.includes(searchValue) ||
+                           fromComment.includes(searchValue) ||
+                           toComment.includes(searchValue);
+                });
+            }
+
+            currentPage = 1;
+            updatePagination();
+        }
+
+        // 更新分页显示
+        function updatePagination() {
+            const totalItems = filteredRelationships.length;
+            const totalPages = Math.ceil(totalItems / itemsPerPage);
+
+            // 隐藏所有关系
+            allRelationships.forEach(item => item.style.display = 'none');
+
+            // 显示当前页的关系
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                filteredRelationships[i].style.display = 'block';
+            }
+
+            // 更新分页控件
+            const pagination = document.getElementById('pagination');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const firstPageBtn = document.getElementById('firstPageBtn');
+            const lastPageBtn = document.getElementById('lastPageBtn');
+
+            if (totalPages > 1) {
+                pagination.style.display = 'flex';
+                pageInfo.textContent = `第 ${currentPage} / ${totalPages} 页 (共 ${totalItems} 条)`;
+
+                prevBtn.disabled = currentPage === 1;
+                nextBtn.disabled = currentPage === totalPages;
+                firstPageBtn.disabled = currentPage === 1;
+                lastPageBtn.disabled = currentPage === totalPages;
+            } else {
+                pagination.style.display = 'none';
+            }
+        }
+
+        // 分页操作
+        function goToPage(page) {
+            const totalPages = Math.ceil(filteredRelationships.length / itemsPerPage);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                updatePagination();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                updatePagination();
+            }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredRelationships.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                updatePagination();
+            }
+        }
+
+        function goToLastPage() {
+            const totalPages = Math.ceil(filteredRelationships.length / itemsPerPage);
+            currentPage = totalPages;
+            updatePagination();
+        }
+    </script>
+</body>
+</html>

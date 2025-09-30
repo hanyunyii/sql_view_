@@ -1,0 +1,41 @@
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info
+dist
+build
+.venv
+venv
+env
+ENV
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# KÕ
+.pytest_cache
+.coverage
+htmlcov
+
+# å×
+logs
+*.log
+
+# X¨
+storage
+
+# ¯ƒØÏ
+.env
+.env.local
+
+# 4ö‡ö
+*.tmp
+.DS_Store
